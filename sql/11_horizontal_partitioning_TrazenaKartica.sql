@@ -33,36 +33,46 @@ TO(
 );
 GO
 
-CREATE TABLE dbo.TrazenaKartica_Partitioned
-(
-    zahtevKarticeID INT NOT NULL,
-    fizickoLiceID INT NOT NULL,
-    vrstaKarticeID INT NOT NULL,
-    mesecniLimit DECIMAL(18,2),
-    nazivVrsteKartice NVARCHAR(100)
-)
-ON p_TrazenaKarticaLimit (mesecniLimit);
+SET XACT_ABORT ON;
+
+BEGIN TRY
+    BEGIN TRANSACTION;
+
+    ALTER TABLE dbo.TrazenaKartica
+    DROP CONSTRAINT PK_TrazenaKartica;
+
+    CREATE CLUSTERED INDEX IX_TrazenaKartica_Limit
+    ON dbo.TrazenaKartica (mesecniLimit)
+    ON p_TrazenaKarticaLimit (mesecniLimit);
+
+    ALTER TABLE dbo.TrazenaKartica
+    ADD CONSTRAINT PK_TrazenaKartica
+    PRIMARY KEY NONCLUSTERED
+    (
+        zahtevKarticeID,
+        fizickoLiceID,
+        vrstaKarticeID
+    ) ON [PRIMARY];
+
+    DROP TABLE IF EXISTS dbo.TrazenaKartica_Partitioned;
+
+    COMMIT TRANSACTION;
+
+END TRY
+BEGIN CATCH
+
+    IF @@TRANCOUNT > 0
+        ROLLBACK TRANSACTION;
+
+    THROW;
+
+END CATCH;
 GO
 
-INSERT INTO dbo.TrazenaKartica_Partitioned
-(
-    zahtevKarticeID,
-    fizickoLiceID,
-    vrstaKarticeID,
-    mesecniLimit,
-    nazivVrsteKartice
-)
+-- Prikaz redova po particijama
 SELECT
     zahtevKarticeID,
-    fizickoLiceID,
-    vrstaKarticeID,
     mesecniLimit,
-    nazivVrsteKartice
+    $PARTITION.pf_TrazenaKarticaLimit(mesecniLimit)
+        AS particija
 FROM dbo.TrazenaKartica;
-
-SELECT
-    zahtevKarticeID,
-    mesecniLimit,
-    $PARTITION.pf_TrazenaKarticaLimit(mesecniLimit) AS particija
-FROM dbo.TrazenaKartica_Partitioned;
-
