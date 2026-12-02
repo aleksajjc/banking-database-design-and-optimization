@@ -1,0 +1,32 @@
+CREATE UNIQUE NONCLUSTERED INDEX  IN_Racun_IBAN
+ON Racun(IBAN)
+WHERE IBAN IS NOT NULL
+;
+
+DROP INDEX IF EXISTS IN_Racun_IBAN ON Racun;
+
+
+SET STATISTICS IO ON;
+SET STATISTICS TIME ON;
+
+-- Testiranje 
+SELECT racunID, IBAN
+FROM Racun 
+WHERE IBAN = 'RS00000000000000000104'
+
+
+
+
+CREATE NONCLUSTERED INDEX IN_KycUpitnik_Klijent_Datum
+ON dbo.KycUpitnik (klijentID, datumPrijema DESC);
+
+DROP INDEX IF EXISTS IN_KycUpitnik_Klijent_Datum ON KycUpitnik
+
+SET STATISTICS IO ON;
+SET STATISTICS TIME ON;
+
+-- Testiranje
+SELECT TOP (10) klijentID, datumPrijema
+FROM dbo.KycUpitnik
+WHERE klijentID = 9
+ORDER BY datumPrijema DESC;
